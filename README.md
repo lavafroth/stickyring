@@ -38,3 +38,7 @@ See example systemd service file in the `systemd/` directory.
 ```sh
 just test
 ```
+
+### Contribution
+
+Please follow the *unity build* style when adding new features (preferably to new C source files).

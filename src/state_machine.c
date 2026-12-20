@@ -1,8 +1,59 @@
-#include "state_machine.h"
+#include <linux/input.h>
+#include <stdint.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <errno.h> // IWYU pragma: keep
 
+typedef enum {
+  FREE = 0,
+  LATCHED = 1,
+  LOCKED = 2,
+} ModifierState;
+
+typedef struct {
+  uint64_t last;
+  ModifierState flag;
+} Modifier;
+
+typedef struct input_event InputEvent;
+
+typedef struct {
+  int x;
+  int y;
+} Position;
+
+typedef enum {
+  INITIATED,
+  NOTED_BEGIN_X,
+  NOTED_BEGIN_XY,
+} TouchStage;
+
+typedef struct {
+  TouchStage stage;
+  Position began;
+  Position ended;
+  uint64_t last_ms;
+} Touch;
+
+typedef struct {
+  Modifier *keys;
+  bool capsl;
+  int device_fd;
+  int virtual_fd;
+  bool tainted;
+  InputEvent *buffer_event;
+  Touch touch;
+  uint64_t timeout;
+  uint64_t active_timer_id;
+  uint8_t mask;
+
+} StateMachine;
+
+// Free all latched keys on the virtual device.
+// Useful for clearing latched states when either a non modifier key is pressed
+// or a tap, tap-drag, tap-drag-drag finishes and touchpad support is
+// enabled.
 static const uint16_t MODIFIERS[] = {KEY_LEFTSHIFT, KEY_RIGHTSHIFT, KEY_LEFTCTRL,
                                 KEY_RIGHTCTRL, KEY_LEFTMETA,   KEY_RIGHTMETA,
                                 KEY_LEFTALT,   KEY_RIGHTALT};

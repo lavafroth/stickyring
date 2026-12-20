@@ -1,14 +1,10 @@
 #include <assert.h>
 #include <fcntl.h>
-#include <linux/input-event-codes.h>
-#include <linux/input.h>
-#include <stdbool.h>
-#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
-#include "../src/state_machine.h"
+#include "../src/state_machine.c"
 
 void test_free_all_latched() {
   Modifier keys[N_MODIFIERS];
