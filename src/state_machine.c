@@ -34,6 +34,8 @@ typedef struct {
   Position began;
   Position ended;
   uint64_t last_ms;
+  int32_t scale_x;
+  int32_t scale_y;
 } Touch;
 
 typedef struct {

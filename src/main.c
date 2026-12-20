@@ -120,19 +120,19 @@ TimerAction handle_event(StateMachine *machine, InputEvent *event) {
   // the kernel sends x and y values in separate events:
   // first note x value, then y
   if (x_axis && machine->touch.stage == INITIATED) {
-    machine->touch.began.x = value;
+    machine->touch.began.x = value/ machine->touch.scale_x;
     machine->touch.stage = NOTED_BEGIN_X;
   }
 
   if (y_axis && machine->touch.stage == NOTED_BEGIN_X) {
-    machine->touch.began.y = value;
+    machine->touch.began.y = value/ machine->touch.scale_y;
     machine->touch.stage = NOTED_BEGIN_XY;
   }
 
   if (x_axis)
-    machine->touch.ended.x = value;
+    machine->touch.ended.x = value / machine->touch.scale_x;
   if (y_axis)
-    machine->touch.ended.y = value;
+    machine->touch.ended.y = value / machine->touch.scale_y;
 
   state_machine__flush(machine);
   return TIMER_CONTINUE;
@@ -248,6 +248,7 @@ int main(int argc, const char **argv) {
   }
 
   DeviceContext touchpad = {.path = NULL, .fd = 0};
+  Touch touch;
 
   if (config.touchpad) {
     char touchpad_path[PATH_MAX];
@@ -268,10 +269,27 @@ int main(int argc, const char **argv) {
       goto deferred_ungrab_keyboard;
     }
     if (ioctl(touchpad.fd, EVIOCSCLOCKID, &clk) < 0) {
-      perror("failed to set monotonic clock");
+      perror("failed to set monotonic clock on touchpad");
       goto deferred_touchpad_close;
     }
+
+    struct input_absinfo absinfo;
+    if (ioctl(touchpad.fd, EVIOCGABS(ABS_X), &absinfo) < 0) {
+      perror("failed to get resolution (unit of measuring x distance) of the "
+             "touchpad");
+      goto deferred_touchpad_close;
+    }
+    touch.scale_x = absinfo.resolution;
+    if (ioctl(touchpad.fd, EVIOCGABS(ABS_Y), &absinfo) < 0) {
+      perror("failed to get resolution (unit of measuring y distance) of the "
+             "touchpad");
+      goto deferred_touchpad_close;
+    }
+    touch.scale_y = absinfo.resolution;
   }
+
+  printf("touch resolutions:\nx\t%d unit/mm\ny\t%d unit/mm\n", touch.scale_x,
+         touch.scale_y);
 
   int ui = open("/dev/uinput", O_NONBLOCK | O_WRONLY);
   if (ui < 0) {
@@ -327,17 +345,16 @@ int main(int argc, const char **argv) {
   if (config.touchpad)
     queue_device_read(&ring, &touchpad);
 
-  StateMachine machine = {
-      .keys = keys,
-      .capsl = false,
-      .device_fd = keyboard.fd,
-      .virtual_fd = ui,
-      .mask = config.modifiers,
-      .buffer_event = NULL,
-      .timeout = config.timeout,
-      .active_timer_id = 0,
-      .tainted = false,
-  };
+  StateMachine machine = {.keys = keys,
+                          .capsl = false,
+                          .device_fd = keyboard.fd,
+                          .virtual_fd = ui,
+                          .mask = config.modifiers,
+                          .buffer_event = NULL,
+                          .timeout = config.timeout,
+                          .active_timer_id = 0,
+                          .tainted = false,
+                          .touch = touch};
 
   puts("ring submitted");
   io_uring_submit(&ring);
