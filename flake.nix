@@ -14,25 +14,35 @@
     in
     {
       packages = forAllSystems (pkgs: {
-        default = pkgs.stdenv.mkDerivation {
-          name = "stickyring";
+        
+        default =
+        let
+          cflags = "-s -O2 -Wall -Wextra -Wformat=2 -Wshadow -Wconversion";
           version = "0.1.0";
+        in
+        pkgs.stdenv.mkDerivation {
+          name = "stickyring";
+          inherit version;
+          inherit cflags;
 
-          src = ./src;
-          buildInputs = [
-            pkgs.liburing
-          ];
+          doCheck = true;
+
+          src = ./.;
+          buildInputs = [ pkgs.liburing ];
+
           buildPhase = ''
-            runHook preBuild
-            $CC main.c -o stickyring -luring -O2 -s
-            runHook postBuild
+            $CC ./src/main.c -o stickyring -luring $cflags
+          '';
+
+          checkPhase = ''
+            $CC ./tests/tests.c -o testrunner $cflags
+            ./testrunner
           '';
 
           installPhase = ''
             mkdir -p $out/bin
             mv stickyring $out/bin/stickyring
           '';
-            
         };
       });
 
