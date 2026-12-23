@@ -30,6 +30,6 @@ Note: mentioning the `[touchpad]` section in the configuration automatically ena
 
 See example systemd service file in the `systemd/` directory.
 
-### Contribution
+## Contributing
 
 Please follow the *unity build* style when adding new features, preferably to new C source files.
