@@ -66,7 +66,7 @@
           		default = 300;
           	};
 
-          	touchpad = lib.mkObject {
+          	touchpad = {
             	enable = lib.mkOption {
             		type = lib.types.bool;
             		description = "enable touchpad support";
@@ -157,7 +157,7 @@
                         rightalt= cfg.rightalt;
                       };
                       sections = lib.optionalAttrs cfg.touchpad.enable {
-                        touchpad = builtins.removeAttrs cfg.touchpad [ "enable" ];
+                        touchpad = removeAttrs cfg.touchpad [ "enable" ];
                       };
                     }; in
                     pkgs.writeText "config.ini" configContents
